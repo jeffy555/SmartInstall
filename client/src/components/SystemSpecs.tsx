@@ -29,6 +29,7 @@ export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
       const userAgent = navigator.userAgent;
       const platform = navigator.platform;
       
+      
       // Detect OS
       let os = 'Unknown OS';
       let architecture = 'Unknown';
