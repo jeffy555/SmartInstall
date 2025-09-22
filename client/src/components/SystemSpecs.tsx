@@ -1,7 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Monitor, Cpu, HardDrive, Zap, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Monitor, Cpu, HardDrive, Zap, RefreshCw, Edit3, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface SystemSpec {
@@ -20,6 +22,15 @@ interface SystemSpecsProps {
 export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
   const [specs, setSpecs] = useState<SystemSpec | null>(null);
   const [isDetecting, setIsDetecting] = useState(false);
+  const [isManualMode, setIsManualMode] = useState(false);
+  const [manualSpecs, setManualSpecs] = useState<SystemSpec>({
+    os: '',
+    architecture: '',
+    cpu: '',
+    ram: '',
+    gpu: '',
+    storage: ''
+  });
 
   const detectSpecs = async () => {
     setIsDetecting(true);
@@ -29,6 +40,8 @@ export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
       const userAgent = navigator.userAgent;
       const platform = navigator.platform;
       
+      // Note: In Replit cloud environment, these APIs detect the server specs
+      console.log('Detected Replit server specs - not your local machine');
       
       // Detect OS
       let os = 'Unknown OS';
@@ -133,6 +146,14 @@ export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
     setIsDetecting(false);
   };
 
+  const handleManualSave = () => {
+    if (manualSpecs.os && manualSpecs.cpu && manualSpecs.ram) {
+      setSpecs(manualSpecs);
+      onSpecsDetected(manualSpecs);
+      setIsManualMode(false);
+    }
+  };
+
   useEffect(() => {
     // Auto-detect on mount
     detectSpecs();
@@ -142,19 +163,98 @@ export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-lg font-semibold">System Specifications</CardTitle>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={detectSpecs}
-          disabled={isDetecting}
-          data-testid="button-detect-specs"
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isDetecting ? 'animate-spin' : ''}`} />
-          {isDetecting ? "Detecting..." : "Refresh"}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsManualMode(!isManualMode)}
+            data-testid="button-manual-input"
+          >
+            <Edit3 className="h-4 w-4 mr-2" />
+            {isManualMode ? "Cancel" : "Manual Input"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={detectSpecs}
+            disabled={isDetecting}
+            data-testid="button-detect-specs"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isDetecting ? 'animate-spin' : ''}`} />
+            {isDetecting ? "Detecting..." : "Auto-Detect"}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
-        {isDetecting ? (
+        {isManualMode ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              Enter your actual system specifications (auto-detection shows Replit server specs)
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="os">Operating System</Label>
+                <Input
+                  id="os"
+                  placeholder="e.g., Windows 11, macOS Sonoma, Ubuntu 22.04"
+                  value={manualSpecs.os}
+                  onChange={(e) => setManualSpecs({...manualSpecs, os: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="architecture">Architecture</Label>
+                <Input
+                  id="architecture"
+                  placeholder="e.g., x64, ARM64"
+                  value={manualSpecs.architecture}
+                  onChange={(e) => setManualSpecs({...manualSpecs, architecture: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cpu">Processor</Label>
+                <Input
+                  id="cpu"
+                  placeholder="e.g., Intel Core i7-13700K, Apple M2 Pro"
+                  value={manualSpecs.cpu}
+                  onChange={(e) => setManualSpecs({...manualSpecs, cpu: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ram">Memory</Label>
+                <Input
+                  id="ram"
+                  placeholder="e.g., 16 GB DDR5, 32 GB"
+                  value={manualSpecs.ram}
+                  onChange={(e) => setManualSpecs({...manualSpecs, ram: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="gpu">Graphics Card</Label>
+                <Input
+                  id="gpu"
+                  placeholder="e.g., NVIDIA RTX 4080, AMD RX 7900 XT"
+                  value={manualSpecs.gpu}
+                  onChange={(e) => setManualSpecs({...manualSpecs, gpu: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="storage">Storage</Label>
+                <Input
+                  id="storage"
+                  placeholder="e.g., 1TB NVMe SSD, 2TB HDD"
+                  value={manualSpecs.storage}
+                  onChange={(e) => setManualSpecs({...manualSpecs, storage: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end pt-4">
+              <Button onClick={handleManualSave} disabled={!manualSpecs.os || !manualSpecs.cpu || !manualSpecs.ram}>
+                <Save className="h-4 w-4 mr-2" />
+                Save Specifications
+              </Button>
+            </div>
+          </div>
+        ) : isDetecting ? (
           <div className="space-y-4">
             <div className="animate-pulse">
               <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
