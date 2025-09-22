@@ -16,9 +16,10 @@ interface BundlePreviewProps {
   selectedSoftware: SoftwareItem[];
   onRemoveItem: (id: string) => void;
   onGenerateBundle: () => void;
+  systemSpecs?: any;
 }
 
-export default function BundlePreview({ selectedSoftware, onRemoveItem, onGenerateBundle }: BundlePreviewProps) {
+export default function BundlePreview({ selectedSoftware, onRemoveItem, onGenerateBundle, systemSpecs }: BundlePreviewProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
 

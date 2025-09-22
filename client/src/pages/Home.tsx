@@ -148,7 +148,10 @@ export default function Home() {
               </TabsContent>
               
               <TabsContent value="ai-chat" className="space-y-6">
-                <AIChat onSoftwareSuggestions={handleAISuggestions} />
+                <AIChat 
+                  onSoftwareSuggestions={handleAISuggestions} 
+                  systemSpecs={systemSpecs || undefined}
+                />
               </TabsContent>
             </Tabs>
           </div>
@@ -165,6 +168,7 @@ export default function Home() {
                 }))}
                 onRemoveItem={handleRemoveItem}
                 onGenerateBundle={handleGenerateBundle}
+                systemSpecs={systemSpecs}
               />
             </div>
           </div>

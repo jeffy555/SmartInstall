@@ -17,9 +17,10 @@ interface Message {
 
 interface AIChatProps {
   onSoftwareSuggestions: (suggestions: string[]) => void;
+  systemSpecs?: any;
 }
 
-export default function AIChat({ onSoftwareSuggestions }: AIChatProps) {
+export default function AIChat({ onSoftwareSuggestions, systemSpecs }: AIChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -42,43 +43,56 @@ export default function AIChat({ onSoftwareSuggestions }: AIChatProps) {
     };
 
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = inputValue;
     setInputValue('');
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
-      let aiResponse = "";
-      let suggestions: string[] = [];
-      
-      const input = inputValue.toLowerCase();
-      
-      if (input.includes('game') || input.includes('development') || input.includes('unity')) {
-        aiResponse = "Perfect! For game development, I recommend this software bundle: Visual Studio Code for coding, Unity Hub for game engine, Blender for 3D modeling, and Git for version control. This setup will give you everything needed for indie game development.";
-        suggestions = ['Visual Studio Code', 'Unity Hub', 'Blender', 'Git'];
-      } else if (input.includes('content') || input.includes('video') || input.includes('streaming')) {
-        aiResponse = "Great choice! For content creation, I suggest: OBS Studio for streaming/recording, Adobe Premiere Pro for video editing, Audacity for audio editing, and GIMP for image editing. This bundle covers all major content creation needs.";
-        suggestions = ['OBS Studio', 'Adobe Premiere Pro', 'Audacity', 'GIMP'];
-      } else if (input.includes('web') || input.includes('frontend') || input.includes('backend')) {
-        aiResponse = "Excellent! For web development, I recommend: Visual Studio Code as your editor, Node.js for backend development, Chrome for testing, and Git for version control. This stack is perfect for modern web development.";
-        suggestions = ['Visual Studio Code', 'Node.js', 'Google Chrome', 'Git'];
-      } else {
-        aiResponse = "I'd be happy to help! Could you be more specific about what you want to achieve? For example, are you interested in: game development, web development, content creation, data analysis, or something else?";
+    try {
+      // Call real AI API
+      const response = await fetch('/api/ai/recommendations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userGoal: currentInput,
+          systemSpecs: systemSpecs,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
+      const aiRecommendation = await response.json();
+      
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'ai',
-        content: aiResponse,
+        content: aiRecommendation.reasoning,
         timestamp: new Date(),
-        suggestions
+        suggestions: aiRecommendation.recommendations
       };
 
       setMessages(prev => [...prev, aiMessage]);
-      if (suggestions.length > 0) {
-        onSoftwareSuggestions(suggestions);
+      if (aiRecommendation.recommendations && aiRecommendation.recommendations.length > 0) {
+        onSoftwareSuggestions(aiRecommendation.recommendations);
       }
+    } catch (error) {
+      console.error('AI recommendation error:', error);
+      
+      // Fallback to local logic if API fails
+      const fallbackMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: 'ai',
+        content: "I'm having trouble connecting to my AI service right now. Let me give you some general recommendations based on common use cases. Could you try rephrasing your request?",
+        timestamp: new Date(),
+      };
+      
+      setMessages(prev => [...prev, fallbackMessage]);
+    } finally {
       setIsTyping(false);
-    }, 2000);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

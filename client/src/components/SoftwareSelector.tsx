@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Plus, X, Download } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface SoftwareItem {
   id: string;
@@ -80,9 +80,10 @@ const SOFTWARE_CATALOG: SoftwareItem[] = [
 const CATEGORIES = ['All', 'Development', 'Gaming', 'Browser', 'Communication'];
 
 export default function SoftwareSelector({ onSelectionChange }: SoftwareSelectorProps) {
-  const [software, setSoftware] = useState<SoftwareItem[]>(SOFTWARE_CATALOG);
+  const [software, setSoftware] = useState<SoftwareItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [isLoading, setIsLoading] = useState(true);
 
   const handleSelectionToggle = (id: string) => {
     setSoftware(prev => {
@@ -126,6 +127,25 @@ export default function SoftwareSelector({ onSelectionChange }: SoftwareSelector
     return matchesSearch && matchesCategory;
   });
 
+  // Load software catalog from API
+  useEffect(() => {
+    const loadSoftware = async () => {
+      try {
+        const response = await fetch('/api/software');
+        const data = await response.json();
+        setSoftware(data.map((item: any) => ({ ...item, selected: false })));
+      } catch (error) {
+        console.error('Failed to load software catalog:', error);
+        // Fallback to local catalog if API fails
+        setSoftware(SOFTWARE_CATALOG);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadSoftware();
+  }, []);
+
   const selectedCount = software.filter(s => s.selected).length;
 
   return (
@@ -167,7 +187,21 @@ export default function SoftwareSelector({ onSelectionChange }: SoftwareSelector
 
         {/* Software List */}
         <div className="space-y-3 max-h-96 overflow-y-auto">
-          {filteredSoftware.map(item => (
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="border rounded-md p-4 animate-pulse">
+                  <div className="flex items-start gap-3">
+                    <div className="w-4 h-4 bg-muted rounded"></div>
+                    <div className="flex-1">
+                      <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-muted rounded w-1/2"></div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredSoftware.map(item => (
             <div key={item.id} className="border rounded-md p-4 hover-elevate" data-testid={`card-software-${item.id}`}>
               <div className="flex items-start gap-3">
                 <Checkbox
