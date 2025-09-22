@@ -23,21 +23,112 @@ export default function SystemSpecs({ onSpecsDetected }: SystemSpecsProps) {
 
   const detectSpecs = async () => {
     setIsDetecting(true);
-    // Simulate system detection
-    await new Promise(resolve => setTimeout(resolve, 2000));
     
-    // Mock system specs - in real app would use navigator.userAgent and other APIs
-    const detectedSpecs: SystemSpec = {
-      os: "Windows 11 Pro",
-      architecture: "x64",
-      cpu: "Intel Core i7-12700K",
-      ram: "32 GB DDR4",
-      gpu: "NVIDIA RTX 4070",
-      storage: "1TB NVMe SSD"
-    };
+    try {
+      // Real system detection using browser APIs
+      const userAgent = navigator.userAgent;
+      const platform = navigator.platform;
+      
+      // Detect OS
+      let os = 'Unknown OS';
+      let architecture = 'Unknown';
+      if (userAgent.includes('Windows NT 10.0')) {
+        os = 'Windows 11';
+      } else if (userAgent.includes('Windows NT')) {
+        os = 'Windows 10';
+      } else if (userAgent.includes('Mac OS X')) {
+        const version = userAgent.match(/Mac OS X ([0-9_]+)/);
+        os = version ? `macOS ${version[1].replace(/_/g, '.')}` : 'macOS';
+      } else if (userAgent.includes('Linux')) {
+        os = 'Linux';
+      }
+      
+      // Detect architecture
+      if (userAgent.includes('WOW64') || userAgent.includes('Win64') || userAgent.includes('x86_64')) {
+        architecture = 'x64';
+      } else if (userAgent.includes('ARM') || userAgent.includes('arm64')) {
+        architecture = 'ARM64';
+      } else {
+        architecture = 'x86';
+      }
+      
+      // Detect RAM (approximation based on deviceMemory if available)
+      let ram = 'Unknown';
+      if ('deviceMemory' in navigator) {
+        const deviceMemory = (navigator as any).deviceMemory;
+        if (deviceMemory) {
+          ram = `${deviceMemory} GB`;
+        }
+      }
+      
+      // Detect CPU cores
+      let cpu = 'Unknown Processor';
+      if ('hardwareConcurrency' in navigator) {
+        const cores = navigator.hardwareConcurrency;
+        if (cores) {
+          cpu = `${cores}-core processor`;
+        }
+      }
+      
+      // GPU detection (limited in browsers, provide generic info)
+      let gpu = 'Unknown Graphics';
+      try {
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl') as WebGLRenderingContext | null;
+        if (gl) {
+          const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+          if (debugInfo) {
+            gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || 'WebGL Compatible Graphics';
+          } else {
+            gpu = 'WebGL Compatible Graphics';
+          }
+        }
+      } catch (e) {
+        gpu = 'Graphics Card Detected';
+      }
+      
+      // Storage (cannot be detected via browser APIs for security reasons)
+      let storage = 'Storage Available';
+      if ('storage' in navigator && 'estimate' in navigator.storage) {
+        try {
+          const estimate = await navigator.storage.estimate();
+          if (estimate.quota) {
+            const quotaGB = Math.round(estimate.quota / (1024 * 1024 * 1024));
+            storage = `~${quotaGB} GB Available`;
+          }
+        } catch (e) {
+          // Fallback if storage estimation fails
+        }
+      }
+      
+      const detectedSpecs: SystemSpec = {
+        os,
+        architecture,
+        cpu,
+        ram: ram !== 'Unknown' ? ram : '8+ GB', // Reasonable default
+        gpu,
+        storage
+      };
+      
+      setSpecs(detectedSpecs);
+      onSpecsDetected(detectedSpecs);
+    } catch (error) {
+      console.error('Error detecting system specs:', error);
+      // Fallback to basic detection
+      const basicSpecs: SystemSpec = {
+        os: navigator.platform.includes('Win') ? 'Windows' : 
+            navigator.platform.includes('Mac') ? 'macOS' : 
+            navigator.platform.includes('Linux') ? 'Linux' : 'Unknown OS',
+        architecture: 'x64',
+        cpu: `${navigator.hardwareConcurrency || 4}-core processor`,
+        ram: '8+ GB',
+        gpu: 'Graphics Card Detected',
+        storage: 'Storage Available'
+      };
+      setSpecs(basicSpecs);
+      onSpecsDetected(basicSpecs);
+    }
     
-    setSpecs(detectedSpecs);
-    onSpecsDetected(detectedSpecs);
     setIsDetecting(false);
   };
 

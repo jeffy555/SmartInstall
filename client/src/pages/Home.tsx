@@ -46,8 +46,8 @@ export default function Home() {
   const handleAISuggestions = (suggestions: string[]) => {
     console.log('AI suggested software:', suggestions);
     // In a real app, this would auto-select the suggested software
-    // For now, just switching to the software selection tab
-    setActiveTab("software");
+    // Don't auto-switch tabs - let users see the AI response first
+    // setActiveTab("software");
   };
 
   const handleRemoveItem = (id: string) => {

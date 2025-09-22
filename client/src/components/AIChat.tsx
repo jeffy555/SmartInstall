@@ -69,12 +69,13 @@ export default function AIChat({ onSoftwareSuggestions, systemSpecs }: AIChatPro
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'ai',
-        content: aiRecommendation.reasoning,
+        content: aiRecommendation.reasoning || 'Here are my recommendations based on your request:',
         timestamp: new Date(),
-        suggestions: aiRecommendation.recommendations
+        suggestions: aiRecommendation.recommendations || []
       };
 
       setMessages(prev => [...prev, aiMessage]);
+      
       if (aiRecommendation.recommendations && aiRecommendation.recommendations.length > 0) {
         onSoftwareSuggestions(aiRecommendation.recommendations);
       }
